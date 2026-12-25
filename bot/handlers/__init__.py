@@ -10,8 +10,8 @@ def create_root_router() -> Router:
 
     Router order matters:
     1. start: /start and /help always work in any FSM state.
-    2. download: direct http(s):// messages override other FSM states (e.g. watermark).
-    3. media: file uploads override DownloadStates, and catch-all callback closes stale buttons.
+    2. download: text messages containing an http(s):// URL override active FSM (e.g. watermark).
+    3. media: file/video uploads (even with captions) and catch-all callback stay handled here.
     """
     root_router = Router(name="root")
     root_router.include_router(start.router)
