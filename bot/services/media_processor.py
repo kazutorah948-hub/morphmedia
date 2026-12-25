@@ -127,7 +127,7 @@ async def run_ffmpeg(
         )
     except FileNotFoundError as exc:
         logger.error("ffmpeg binary not found: %s", exc)
-        raise MediaProcessError("Не удалось запустить ffmpeg на сервере.") from exc
+        raise MediaProcessError("Не вдалося запустити ffmpeg на сервері.") from exc
 
     try:
         _, stderr_bytes = await asyncio.wait_for(
@@ -138,7 +138,7 @@ async def run_ffmpeg(
         await _terminate_process(process)
         logger.error("ffmpeg timed out after %ds | args=%s", timeout, str_args)
         raise FFmpegTimeoutError(
-            "Обработка заняла слишком много времени. Попробуйте файл поменьше или покороче."
+            "Обробка тривала занадто довго. Спробуйте менший або коротший файл."
         ) from exc
 
     stderr_text = stderr_bytes.decode("utf-8", errors="replace").strip()
@@ -151,7 +151,7 @@ async def run_ffmpeg(
             stderr_text,
         )
         raise MediaProcessError(
-            "Не удалось обработать файл. Возможно, он повреждён или имеет неподдерживаемый формат."
+            "Не вдалося обробити файл. Можливо, він пошкоджений або має непідтримуваний формат."
         )
 
     return stderr_text
@@ -199,7 +199,7 @@ async def _probe_raw(
         )
     except FileNotFoundError as exc:
         logger.error("ffprobe binary not found: %s", exc)
-        raise MediaProcessError("Не удалось запустить ffprobe на сервере.") from exc
+        raise MediaProcessError("Не вдалося запустити ffprobe на сервері.") from exc
 
     try:
         stdout_bytes, stderr_bytes = await asyncio.wait_for(
@@ -210,7 +210,7 @@ async def _probe_raw(
         await _terminate_process(process)
         logger.error("ffprobe timed out after %ds | file=%s", timeout, target)
         raise MediaProcessError(
-            "Не удалось проанализировать файл: превышено время ожидания."
+            "Не вдалося проаналізувати файл: перевищено час очікування."
         ) from exc
 
     stderr_text = stderr_bytes.decode("utf-8", errors="replace").strip()
@@ -222,14 +222,14 @@ async def _probe_raw(
             stderr_text,
         )
         raise MediaProcessError(
-            "Не удалось прочитать метаданные файла. Возможно, он повреждён."
+            "Не вдалося прочитати метадані файлу. Можливо, він пошкоджений."
         )
 
     try:
         return json.loads(stdout_bytes.decode("utf-8", errors="replace"))
     except json.JSONDecodeError as exc:
         logger.error("ffprobe returned invalid JSON for %s: %s", target, exc)
-        raise MediaProcessError("Не удалось распознать параметры медиафайла.") from exc
+        raise MediaProcessError("Не вдалося розпізнати параметри медіафайлу.") from exc
 
 
 def _parse_probe_payload(payload: dict[str, Any]) -> dict[str, Any]:
@@ -316,7 +316,7 @@ async def extract_mp3(
 
     meta = await probe_media(src)
     if not meta["has_audio"]:
-        raise MediaProcessError("В этом видео нет звуковой дорожки.")
+        raise MediaProcessError("У цьому відео немає звукової доріжки.")
 
     args = [
         "-y",
@@ -329,7 +329,7 @@ async def extract_mp3(
     await run_ffmpeg(args)
 
     if not dst.exists() or dst.stat().st_size == 0:
-        raise MediaProcessError("Не удалось создать MP3-файл.")
+        raise MediaProcessError("Не вдалося створити MP3-файл.")
 
     return dst
 
@@ -355,7 +355,7 @@ async def convert_to_video_note(
 
     meta = await probe_media(src)
     if meta["width"] <= 0 or meta["height"] <= 0:
-        raise MediaProcessError("В этом файле нет видеодорожки.")
+        raise MediaProcessError("У цьому файлі немає відеодоріжки.")
 
     raw_duration = float(meta["duration"])
     was_trimmed = raw_duration > VIDEO_NOTE_MAX_DURATION
@@ -391,7 +391,7 @@ async def convert_to_video_note(
     await run_ffmpeg(args)
 
     if not dst.exists() or dst.stat().st_size == 0:
-        raise MediaProcessError("Не удалось создать видео-кружок.")
+        raise MediaProcessError("Не вдалося створити відео-кружечок.")
 
     if was_trimmed:
         duration_int = VIDEO_NOTE_MAX_DURATION
@@ -449,14 +449,14 @@ async def compress_video(
     """
     preset = COMPRESSION_PRESETS.get(preset_key)
     if preset is None:
-        raise MediaProcessError("Неизвестный пресет сжатия.")
+        raise MediaProcessError("Невідомий пресет стиснення.")
 
     src = Path(input_path)
     dst = Path(output_path)
 
     meta = await probe_media(src)
     if meta["width"] <= 0 or meta["height"] <= 0:
-        raise MediaProcessError("В этом файле нет видеодорожки.")
+        raise MediaProcessError("У цьому файлі немає відеодоріжки.")
 
     max_side = preset.max_side
     scale_filter = (
@@ -485,7 +485,7 @@ async def compress_video(
     await run_ffmpeg(args)
 
     if not dst.exists() or dst.stat().st_size == 0:
-        raise MediaProcessError("Не удалось сжать видео.")
+        raise MediaProcessError("Не вдалося стиснути відео.")
 
     return await _probe_encoded_video(dst)
 
@@ -500,7 +500,7 @@ async def convert_video_to_mp4(
 
     meta = await probe_media(src)
     if meta["width"] <= 0 or meta["height"] <= 0:
-        raise MediaProcessError("В этом файле нет видеодорожки.")
+        raise MediaProcessError("У цьому файлі немає відеодоріжки.")
 
     args: list[str] = [
         "-y",
@@ -523,7 +523,7 @@ async def convert_video_to_mp4(
     await run_ffmpeg(args)
 
     if not dst.exists() or dst.stat().st_size == 0:
-        raise MediaProcessError("Не удалось конвертировать видео в MP4.")
+        raise MediaProcessError("Не вдалося конвертувати відео у MP4.")
 
     return await _probe_encoded_video(dst)
 
@@ -542,7 +542,7 @@ async def convert_video_to_gif(
 
     meta = await probe_media(src)
     if meta["width"] <= 0 or meta["height"] <= 0:
-        raise MediaProcessError("В этом файле нет видеодорожки.")
+        raise MediaProcessError("У цьому файлі немає відеодоріжки.")
 
     raw_duration = float(meta["duration"])
     was_trimmed = raw_duration > GIF_MAX_DURATION
@@ -567,7 +567,7 @@ async def convert_video_to_gif(
     await run_ffmpeg(args)
 
     if not dst.exists() or dst.stat().st_size == 0:
-        raise MediaProcessError("Не удалось создать GIF.")
+        raise MediaProcessError("Не вдалося створити GIF.")
 
     return dst, was_trimmed
 
@@ -582,7 +582,7 @@ async def convert_video_to_webm(
 
     meta = await probe_media(src)
     if meta["width"] <= 0 or meta["height"] <= 0:
-        raise MediaProcessError("В этом файле нет видеодорожки.")
+        raise MediaProcessError("У цьому файлі немає відеодоріжки.")
 
     args: list[str] = [
         "-y",
@@ -606,7 +606,7 @@ async def convert_video_to_webm(
     await run_ffmpeg(args)
 
     if not dst.exists() or dst.stat().st_size == 0:
-        raise MediaProcessError("Не удалось конвертировать видео в WebM.")
+        raise MediaProcessError("Не вдалося конвертувати відео у WebM.")
 
     return dst
 
@@ -634,7 +634,7 @@ async def convert_audio_format(
 
     meta = await probe_media(src)
     if not meta["has_audio"]:
-        raise MediaProcessError("В этом файле нет звуковой дорожки.")
+        raise MediaProcessError("У цьому файлі немає звукової доріжки.")
 
     if target_format == "mp3":
         args = [
@@ -664,12 +664,12 @@ async def convert_audio_format(
             str(dst),
         ]
     else:
-        raise MediaProcessError("Неподдерживаемый целевой формат аудио.")
+        raise MediaProcessError("Непідтримуваний цільовий формат аудіо.")
 
     await run_ffmpeg(args)
 
     if not dst.exists() or dst.stat().st_size == 0:
-        raise MediaProcessError(f"Не удалось конвертировать аудио в {target_format.upper()}.")
+        raise MediaProcessError(f"Не вдалося конвертувати аудіо у {target_format.upper()}.")
 
     raw_duration = float(meta["duration"])
     if raw_duration > 0:
@@ -804,12 +804,12 @@ async def add_watermark(
     """
     overlay_expr = WATERMARK_POSITIONS.get(position)
     if overlay_expr is None:
-        raise MediaProcessError("Неизвестная позиция водяного знака.")
+        raise MediaProcessError("Невідома позиція водяного знака.")
 
     cleaned_text = " ".join(text.split())
     if not (WATERMARK_MIN_LENGTH <= len(cleaned_text) <= WATERMARK_MAX_LENGTH):
         raise MediaProcessError(
-            f"Длина текста водяного знака должна быть от {WATERMARK_MIN_LENGTH} до {WATERMARK_MAX_LENGTH} символов."
+            f"Довжина тексту водяного знака має бути від {WATERMARK_MIN_LENGTH} до {WATERMARK_MAX_LENGTH} символів."
         )
 
     src = Path(input_path)
@@ -818,7 +818,7 @@ async def add_watermark(
     payload = await _probe_raw(src)
     meta = _parse_probe_payload(payload)
     if meta["width"] <= 0 or meta["height"] <= 0:
-        raise MediaProcessError("В этом файле нет видеодорожки.")
+        raise MediaProcessError("У цьому файлі немає відеодоріжки.")
 
     watermark_png = dst.parent / "watermark.png"
     await asyncio.to_thread(
@@ -889,6 +889,6 @@ async def add_watermark(
         await run_ffmpeg(_build_args("aac"))
 
     if not dst.exists() or dst.stat().st_size == 0:
-        raise MediaProcessError("Не удалось наложить водяной знак на видео.")
+        raise MediaProcessError("Не вдалося накласти водяний знак на відео.")
 
     return await _probe_encoded_video(dst)

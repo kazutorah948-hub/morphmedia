@@ -57,7 +57,7 @@ async def _on_error(event: ErrorEvent) -> bool:
     if event.update is not None and event.update.callback_query is not None:
         try:
             await event.update.callback_query.answer(
-                "Произошла внутренняя ошибка. Попробуйте ещё раз.",
+                "Сталася внутрішня помилка. Спробуйте ще раз.",
                 show_alert=True,
             )
         except TelegramAPIError as exc:

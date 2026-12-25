@@ -8,14 +8,14 @@ _MULTISPACE = re.compile(r"\s+")
 
 
 def format_file_size(size_bytes: int | None) -> str:
-    """Format a byte count into a concise Russian human-readable string.
+    """Format a byte count into a concise Ukrainian human-readable string.
 
     Examples:
         552960 -> "540 КБ"
         14889779 -> "14.2 МБ"
     """
     if size_bytes is None or size_bytes <= 0:
-        return "неизвестен"
+        return "невідомий"
     if size_bytes < 1024:
         return f"{size_bytes} Б"
     if size_bytes < 1024 * 1024:

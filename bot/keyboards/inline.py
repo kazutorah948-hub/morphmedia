@@ -50,11 +50,11 @@ def build_media_actions_keyboard(
 
     if media_type == "video":
         buttons = (
-            ("📉 Сжать", "compress"),
-            ("⭕ В кружок", "circle"),
-            ("🎵 В MP3", "mp3"),
+            ("📉 Стиснути", "compress"),
+            ("⭕ У кружечок", "circle"),
+            ("🎵 У MP3", "mp3"),
             ("🔄 Формат", "format"),
-            ("💧 Водяной знак", "watermark"),
+            ("💧 Водяний знак", "watermark"),
         )
         for text, action in buttons:
             builder.button(
@@ -77,9 +77,9 @@ def build_compress_keyboard(job_id: str) -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
 
     presets = (
-        ("🟢 Лёгкое (720p, качество)", "light"),
-        ("🟡 Среднее (720p, баланс)", "medium"),
-        ("🔴 Сильное (480p, мин. вес)", "strong"),
+        ("🟢 Легке (720p, якість)", "light"),
+        ("🟡 Середнє (720p, баланс)", "medium"),
+        ("🔴 Сильне (480p, мін. вага)", "strong"),
     )
     for text, preset in presets:
         builder.button(
@@ -104,14 +104,14 @@ def build_format_keyboard(
 
     if media_type == "video":
         targets = (
-            ("MP4 (универсальный)", "mp4"),
+            ("MP4 (універсальний)", "mp4"),
             ("GIF (до 15 сек)", "gif"),
             ("WebM", "webm"),
         )
     else:
         targets = (
             ("MP3", "mp3"),
-            ("Голосовое (OGG)", "ogg"),
+            ("Голосове (OGG)", "ogg"),
             ("WAV", "wav"),
         )
 
@@ -133,7 +133,7 @@ def build_watermark_cancel_keyboard(job_id: str) -> InlineKeyboardMarkup:
     """Build a single Cancel button shown while awaiting watermark text."""
     builder = InlineKeyboardBuilder()
     builder.button(
-        text="❌ Отмена",
+        text="❌ Скасувати",
         callback_data=WatermarkCancelCallback(job_id=job_id),
     )
     builder.adjust(1)
@@ -145,9 +145,9 @@ def build_watermark_position_keyboard(job_id: str) -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
 
     positions = (
-        ("↖️ Верх-лево", "top_left"),
+        ("↖️ Верх-ліво", "top_left"),
         ("↗️ Верх-право", "top_right"),
-        ("↙️ Низ-лево", "bottom_left"),
+        ("↙️ Низ-ліво", "bottom_left"),
         ("↘️ Низ-право", "bottom_right"),
         ("🎯 По центру", "center"),
     )
@@ -158,7 +158,7 @@ def build_watermark_position_keyboard(job_id: str) -> InlineKeyboardMarkup:
         )
 
     builder.button(
-        text="❌ Отмена",
+        text="❌ Скасувати",
         callback_data=WatermarkCancelCallback(job_id=job_id),
     )
     builder.adjust(2, 2, 1, 1)

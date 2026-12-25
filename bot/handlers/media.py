@@ -94,7 +94,7 @@ def _extract_media(message: Message) -> ExtractedMedia | None:
             file_id=message.video.file_id,
             file_name=message.video.file_name or "video.mp4",
             media_type="video",
-            type_label="Видео",
+            type_label="Відео",
             file_size=message.video.file_size or 0,
         )
 
@@ -103,7 +103,7 @@ def _extract_media(message: Message) -> ExtractedMedia | None:
             file_id=message.video_note.file_id,
             file_name="video_note.mp4",
             media_type="video",
-            type_label="Кружок",
+            type_label="Кружечок",
             file_size=message.video_note.file_size or 0,
         )
 
@@ -112,7 +112,7 @@ def _extract_media(message: Message) -> ExtractedMedia | None:
             file_id=message.animation.file_id,
             file_name=message.animation.file_name or "animation.mp4",
             media_type="video",
-            type_label="GIF / Анимация",
+            type_label="GIF / Анімація",
             file_size=message.animation.file_size or 0,
         )
 
@@ -121,7 +121,7 @@ def _extract_media(message: Message) -> ExtractedMedia | None:
             file_id=message.audio.file_id,
             file_name=message.audio.file_name or "audio.mp3",
             media_type="audio",
-            type_label="Аудио",
+            type_label="Аудіо",
             file_size=message.audio.file_size or 0,
         )
 
@@ -130,7 +130,7 @@ def _extract_media(message: Message) -> ExtractedMedia | None:
             file_id=message.voice.file_id,
             file_name="voice.ogg",
             media_type="audio",
-            type_label="Голосовое сообщение",
+            type_label="Голосове повідомлення",
             file_size=message.voice.file_size or 0,
         )
 
@@ -141,7 +141,7 @@ def _extract_media(message: Message) -> ExtractedMedia | None:
                 file_id=message.document.file_id,
                 file_name=message.document.file_name or "video_file",
                 media_type="video",
-                type_label="Видео (файл)",
+                type_label="Відео (файл)",
                 file_size=message.document.file_size or 0,
             )
         if mime_type.startswith("audio/"):
@@ -149,7 +149,7 @@ def _extract_media(message: Message) -> ExtractedMedia | None:
                 file_id=message.document.file_id,
                 file_name=message.document.file_name or "audio_file",
                 media_type="audio",
-                type_label="Аудио (файл)",
+                type_label="Аудіо (файл)",
                 file_size=message.document.file_size or 0,
             )
 
@@ -160,12 +160,12 @@ def _build_main_menu_text(job: MediaJob) -> str:
     """Format the main file summary shown above the top-level action menu."""
     safe_name = html.escape(job.file_name)
     size_text = format_file_size(job.file_size)
-    type_label = job.type_label or ("Видео" if job.media_type == "video" else "Аудио")
+    type_label = job.type_label or ("Відео" if job.media_type == "video" else "Аудіо")
     return (
         f"📁 <b>Файл:</b> {safe_name}\n"
         f"🎞 <b>Тип:</b> {type_label}\n"
-        f"📦 <b>Размер:</b> {size_text}\n\n"
-        "Выберите действие:"
+        f"📦 <b>Розмір:</b> {size_text}\n\n"
+        "Оберіть дію:"
     )
 
 
@@ -221,20 +221,20 @@ async def _resolve_callback_job(
     if job is None:
         await _safe_answer_callback(
             callback,
-            "⏳ Задача устарела. Пожалуйста, пришлите файл заново.",
+            "⏳ Завдання застаріло. Будь ласка, надішліть файл ще раз.",
             show_alert=True,
         )
         if isinstance(callback.message, Message):
             await _safe_edit_text(
                 callback.message,
-                "⏳ Задача устарела. Пожалуйста, пришлите файл заново.",
+                "⏳ Завдання застаріло. Будь ласка, надішліть файл ще раз.",
             )
         return None
 
     if job.user_id != callback.from_user.id:
         await _safe_answer_callback(
             callback,
-            "Эта кнопка принадлежит другому пользователю.",
+            "Ця кнопка належить іншому користувачу.",
             show_alert=True,
         )
         return None
@@ -249,11 +249,11 @@ async def _download_job_file(bot: Bot, job: MediaJob, task_dir: Path) -> Path:
     except TelegramBadRequest as exc:
         logger.warning("Telegram rejected get_file for job %s: %s", job.job_id, exc)
         raise MediaProcessError(
-            f"Не удалось скачать файл из Telegram. Убедитесь, что он не больше {MAX_DOWNLOAD_SIZE_MB} МБ."
+            f"Не вдалося завантажити файл із Telegram. Переконайтеся, що він не більший за {MAX_DOWNLOAD_SIZE_MB} МБ."
         ) from exc
 
     if not tg_file.file_path:
-        raise MediaProcessError("Telegram не вернул ссылку для скачивания файла.")
+        raise MediaProcessError("Telegram не повернув посилання для завантаження файлу.")
 
     raw_ext = Path(job.file_name).suffix or Path(tg_file.file_path).suffix or ".bin"
     if len(raw_ext) <= 10 and raw_ext.startswith(".") and raw_ext[1:].isalnum():
@@ -265,7 +265,7 @@ async def _download_job_file(bot: Bot, job: MediaJob, task_dir: Path) -> Path:
     await bot.download_file(tg_file.file_path, destination=input_path)
 
     if not input_path.exists() or input_path.stat().st_size == 0:
-        raise MediaProcessError("Скачанный файл оказался пустым.")
+        raise MediaProcessError("Завантажений файл виявився порожнім.")
 
     return input_path
 
@@ -275,8 +275,8 @@ def _ensure_within_upload_limit(file_path: Path) -> int:
     output_size = file_path.stat().st_size
     if output_size >= MAX_UPLOAD_SIZE_BYTES:
         raise MediaProcessError(
-            f"Итоговый файл получился слишком большим ({format_file_size(output_size)}). "
-            f"Лимит Telegram на отправку — {MAX_UPLOAD_SIZE_MB} МБ."
+            f"Підсумковий файл вийшов занадто великим ({format_file_size(output_size)}). "
+            f"Ліміт Telegram на надсилання — {MAX_UPLOAD_SIZE_MB} МБ."
         )
     return output_size
 
@@ -291,7 +291,7 @@ async def _run_processing_pipeline(
     if not isinstance(callback.message, Message) or callback.bot is None:
         await _safe_answer_callback(
             callback,
-            "Не удалось обработать сообщение.",
+            "Не вдалося обробити повідомлення.",
             show_alert=True,
         )
         return
@@ -300,7 +300,7 @@ async def _run_processing_pipeline(
     if not try_acquire_user_lock(user_id):
         await _safe_answer_callback(
             callback,
-            "Дождитесь завершения текущей обработки!",
+            "Дочекайтеся завершення поточної обробки!",
             show_alert=True,
         )
         return
@@ -320,7 +320,7 @@ async def _run_processing_pipeline(
 
     try:
         await _safe_answer_callback(callback)
-        status_message = await message.answer("⏳ Скачиваю файл...")
+        status_message = await message.answer("⏳ Завантажую файл...")
 
         async def _notify_queued() -> None:
             logger.info(
@@ -332,12 +332,12 @@ async def _run_processing_pipeline(
             if status_message is not None:
                 await _safe_edit_text(
                     status_message,
-                    "⏳ Сервер занят, ваша задача в очереди...",
+                    "⏳ Сервер зайнятий, ваше завдання в черзі...",
                 )
 
         async with acquire_processing_slot(on_queued=_notify_queued) as was_queued:
             if was_queued:
-                await _safe_edit_text(status_message, "⏳ Скачиваю файл...")
+                await _safe_edit_text(status_message, "⏳ Завантажую файл...")
 
             task_dir.mkdir(parents=True, exist_ok=True)
             input_path = await _download_job_file(bot, job, task_dir)
@@ -378,7 +378,7 @@ async def _run_processing_pipeline(
         if status_message is not None:
             await _safe_edit_text(
                 status_message,
-                "❌ Ошибка Telegram при загрузке или отправке файла. Попробуйте ещё раз.",
+                "❌ Помилка Telegram під час завантаження або надсилання файлу. Спробуйте ще раз.",
             )
     except Exception:
         elapsed = time.monotonic() - started_at
@@ -392,7 +392,7 @@ async def _run_processing_pipeline(
         if status_message is not None:
             await _safe_edit_text(
                 status_message,
-                "❌ Произошла непредвиденная ошибка при обработке файла. Попробуйте позже.",
+                "❌ Сталася непередбачена помилка під час обробки файлу. Спробуйте пізніше.",
             )
     finally:
         shutil.rmtree(task_dir, ignore_errors=True)
@@ -408,14 +408,14 @@ async def _process_mp3(
     task_dir: Path,
 ) -> None:
     """Run MP3 extraction, validate size, and upload the audio track."""
-    await _safe_edit_text(status_message, "⚙️ Обрабатываю...")
+    await _safe_edit_text(status_message, "⚙️ Обробляю...")
     await _safe_send_chat_action(bot, message.chat.id, ChatAction.UPLOAD_DOCUMENT)
 
     output_path = task_dir / "output.mp3"
     await extract_mp3(input_path, output_path)
     _ensure_within_upload_limit(output_path)
 
-    await _safe_edit_text(status_message, "📤 Отправляю результат...")
+    await _safe_edit_text(status_message, "📤 Надсилаю результат...")
     await _safe_send_chat_action(bot, message.chat.id, ChatAction.UPLOAD_DOCUMENT)
 
     audio_filename = build_output_filename(
@@ -439,7 +439,7 @@ async def _process_video_note(
 ) -> None:
     """Run video note conversion, validate size, and upload the circular video."""
     del job
-    await _safe_edit_text(status_message, "⚙️ Обрабатываю...")
+    await _safe_edit_text(status_message, "⚙️ Обробляю...")
     await _safe_send_chat_action(bot, message.chat.id, ChatAction.RECORD_VIDEO_NOTE)
 
     output_path = task_dir / "video_note.mp4"
@@ -449,7 +449,7 @@ async def _process_video_note(
     )
     _ensure_within_upload_limit(result_path)
 
-    await _safe_edit_text(status_message, "📤 Отправляю результат...")
+    await _safe_edit_text(status_message, "📤 Надсилаю результат...")
     await _safe_send_chat_action(bot, message.chat.id, ChatAction.RECORD_VIDEO_NOTE)
 
     await message.answer_video_note(
@@ -460,7 +460,7 @@ async def _process_video_note(
 
     if was_trimmed:
         await message.answer(
-            "✂️ Видео было длиннее минуты, поэтому оно обрезано до 60 сек."
+            "✂️ Відео було довшим за хвилину, тому його обрізано до 60 сек."
         )
 
 
@@ -475,7 +475,7 @@ def _make_compress_worker(preset_key: str) -> TaskWorker:
         input_path: Path,
         task_dir: Path,
     ) -> None:
-        await _safe_edit_text(status_message, "⚙️ Сжимаю видео...")
+        await _safe_edit_text(status_message, "⚙️ Стискаю відео...")
         await _safe_send_chat_action(bot, message.chat.id, ChatAction.UPLOAD_VIDEO)
 
         original_size = input_path.stat().st_size
@@ -487,15 +487,15 @@ def _make_compress_worker(preset_key: str) -> TaskWorker:
             reduction_pct = round((original_size - compressed_size) / original_size * 100)
             if reduction_pct > 0:
                 caption = (
-                    f"✅ Сжато: {format_file_size(original_size)} → "
+                    f"✅ Стиснуто: {format_file_size(original_size)} → "
                     f"{format_file_size(compressed_size)} (-{reduction_pct}%)"
                 )
             else:
-                caption = "Видео уже хорошо сжато, заметно уменьшить не удалось."
+                caption = "Відео вже добре стиснуте, помітно зменшити розмір не вдалося."
         else:
-            caption = "Видео уже хорошо сжато, заметно уменьшить не удалось."
+            caption = "Відео вже добре стиснуте, помітно зменшити розмір не вдалося."
 
-        await _safe_edit_text(status_message, "📤 Отправляю результат...")
+        await _safe_edit_text(status_message, "📤 Надсилаю результат...")
         await _safe_send_chat_action(bot, message.chat.id, ChatAction.UPLOAD_VIDEO)
 
         video_filename = build_output_filename(
@@ -526,7 +526,7 @@ def _make_format_worker(target: str) -> TaskWorker:
         input_path: Path,
         task_dir: Path,
     ) -> None:
-        await _safe_edit_text(status_message, "⚙️ Обрабатываю...")
+        await _safe_edit_text(status_message, "⚙️ Обробляю...")
 
         if job.media_type == "video":
             if target == "mp4":
@@ -534,7 +534,7 @@ def _make_format_worker(target: str) -> TaskWorker:
                 encoded = await convert_video_to_mp4(input_path, task_dir / "output.mp4")
                 _ensure_within_upload_limit(encoded.path)
 
-                await _safe_edit_text(status_message, "📤 Отправляю результат...")
+                await _safe_edit_text(status_message, "📤 Надсилаю результат...")
                 await _safe_send_chat_action(bot, message.chat.id, ChatAction.UPLOAD_VIDEO)
 
                 out_name = build_output_filename(job.file_name, ".mp4", fallback_stem="video")
@@ -555,12 +555,12 @@ def _make_format_worker(target: str) -> TaskWorker:
                 )
                 _ensure_within_upload_limit(gif_path)
 
-                await _safe_edit_text(status_message, "📤 Отправляю результат...")
+                await _safe_edit_text(status_message, "📤 Надсилаю результат...")
                 await _safe_send_chat_action(bot, message.chat.id, ChatAction.UPLOAD_VIDEO)
 
                 out_name = build_output_filename(job.file_name, ".gif", fallback_stem="animation")
                 caption = (
-                    f"✂️ Видео было длиннее {GIF_MAX_DURATION} сек, поэтому GIF обрезан до {GIF_MAX_DURATION} сек."
+                    f"✂️ Відео було довшим за {GIF_MAX_DURATION} сек, тому GIF обрізано до {GIF_MAX_DURATION} сек."
                     if was_trimmed
                     else None
                 )
@@ -575,7 +575,7 @@ def _make_format_worker(target: str) -> TaskWorker:
                 webm_path = await convert_video_to_webm(input_path, task_dir / "output.webm")
                 _ensure_within_upload_limit(webm_path)
 
-                await _safe_edit_text(status_message, "📤 Отправляю результат...")
+                await _safe_edit_text(status_message, "📤 Надсилаю результат...")
                 await _safe_send_chat_action(bot, message.chat.id, ChatAction.UPLOAD_DOCUMENT)
 
                 out_name = build_output_filename(job.file_name, ".webm", fallback_stem="video")
@@ -594,7 +594,7 @@ def _make_format_worker(target: str) -> TaskWorker:
                 )
                 _ensure_within_upload_limit(out_path)
 
-                await _safe_edit_text(status_message, "📤 Отправляю результат...")
+                await _safe_edit_text(status_message, "📤 Надсилаю результат...")
                 await _safe_send_chat_action(bot, message.chat.id, ChatAction.UPLOAD_DOCUMENT)
 
                 out_name = build_output_filename(job.file_name, ".mp3", fallback_stem="audio")
@@ -614,7 +614,7 @@ def _make_format_worker(target: str) -> TaskWorker:
                 )
                 _ensure_within_upload_limit(out_path)
 
-                await _safe_edit_text(status_message, "📤 Отправляю результат...")
+                await _safe_edit_text(status_message, "📤 Надсилаю результат...")
                 await _safe_send_chat_action(bot, message.chat.id, ChatAction.UPLOAD_VOICE)
 
                 out_name = build_output_filename(job.file_name, ".ogg", fallback_stem="voice")
@@ -633,7 +633,7 @@ def _make_format_worker(target: str) -> TaskWorker:
                 )
                 _ensure_within_upload_limit(out_path)
 
-                await _safe_edit_text(status_message, "📤 Отправляю результат...")
+                await _safe_edit_text(status_message, "📤 Надсилаю результат...")
                 await _safe_send_chat_action(bot, message.chat.id, ChatAction.UPLOAD_DOCUMENT)
 
                 out_name = build_output_filename(job.file_name, ".wav", fallback_stem="audio")
@@ -642,7 +642,7 @@ def _make_format_worker(target: str) -> TaskWorker:
                 )
                 return
 
-        raise MediaProcessError("Неподдерживаемый формат конвертации.")
+        raise MediaProcessError("Непідтримуваний формат конвертації.")
 
     return _worker
 
@@ -658,14 +658,14 @@ def _make_watermark_worker(watermark_text: str, position: str) -> TaskWorker:
         input_path: Path,
         task_dir: Path,
     ) -> None:
-        await _safe_edit_text(status_message, "⚙️ Накладываю водяной знак...")
+        await _safe_edit_text(status_message, "⚙️ Накладаю водяний знак...")
         await _safe_send_chat_action(bot, message.chat.id, ChatAction.UPLOAD_VIDEO)
 
         output_path = task_dir / "watermarked.mp4"
         encoded = await add_watermark(input_path, output_path, watermark_text, position)
         _ensure_within_upload_limit(encoded.path)
 
-        await _safe_edit_text(status_message, "📤 Отправляю результат...")
+        await _safe_edit_text(status_message, "📤 Надсилаю результат...")
         await _safe_send_chat_action(bot, message.chat.id, ChatAction.UPLOAD_VIDEO)
 
         video_filename = build_output_filename(
@@ -698,17 +698,17 @@ async def handle_media_message(message: Message, state: FSMContext) -> None:
     media = _extract_media(message)
     if media is None:
         await message.answer(
-            "📄 Этот формат файла не поддерживается.\n"
-            "Пожалуйста, пришлите видео или аудио файл (например, MP4, MOV, MP3, OGG, WAV)."
+            "📄 Цей формат файлу не підтримується.\n"
+            "Будь ласка, надішліть відео- або аудіофайл (наприклад, MP4, MOV, MP3, OGG, WAV)."
         )
         return
 
     if media.file_size > MAX_DOWNLOAD_SIZE_BYTES:
         size_text = format_file_size(media.file_size)
         await message.answer(
-            f"⚠️ Файл слишком большой ({size_text}).\n"
-            f"Стандартный Telegram Bot API ограничивает загрузку до <b>{MAX_DOWNLOAD_SIZE_MB} МБ</b>.\n"
-            "Пожалуйста, пришлите файл меньшего размера."
+            f"⚠️ Файл занадто великий ({size_text}).\n"
+            f"Стандартний Telegram Bot API обмежує завантаження до <b>{MAX_DOWNLOAD_SIZE_MB} МБ</b>.\n"
+            "Будь ласка, надішліть файл меншого розміру."
         )
         return
 
@@ -732,7 +732,7 @@ async def handle_media_message(message: Message, state: FSMContext) -> None:
 async def handle_watermark_cancel_command(message: Message, state: FSMContext) -> None:
     """Allow cancelling the watermark flow with /cancel as well as the inline button."""
     await state.clear()
-    await message.answer("❌ Добавление водяного знака отменено.")
+    await message.answer("❌ Додавання водяного знака скасовано.")
 
 
 @router.message(WatermarkStates.waiting_for_text)
@@ -744,14 +744,14 @@ async def handle_watermark_text_input(message: Message, state: FSMContext) -> No
     if job is None:
         await state.clear()
         await message.answer(
-            "⏳ Задача устарела. Пожалуйста, пришлите файл заново."
+            "⏳ Завдання застаріло. Будь ласка, надішліть файл ще раз."
         )
         return
 
     if not message.text:
         await message.answer(
-            f"⚠️ Пожалуйста, отправьте текст водяного знака "
-            f"(от {WATERMARK_MIN_LENGTH} до {WATERMARK_MAX_LENGTH} символов).",
+            f"⚠️ Будь ласка, надішліть текст водяного знака "
+            f"(від {WATERMARK_MIN_LENGTH} до {WATERMARK_MAX_LENGTH} символів).",
             reply_markup=build_watermark_cancel_keyboard(job.job_id),
         )
         return
@@ -759,16 +759,16 @@ async def handle_watermark_text_input(message: Message, state: FSMContext) -> No
     cleaned_text = " ".join(message.text.split())
     if len(cleaned_text) < WATERMARK_MIN_LENGTH:
         await message.answer(
-            f"⚠️ Текст не может быть пустым. Введите от {WATERMARK_MIN_LENGTH} "
-            f"до {WATERMARK_MAX_LENGTH} символов:",
+            f"⚠️ Текст не може бути порожнім. Введіть від {WATERMARK_MIN_LENGTH} "
+            f"до {WATERMARK_MAX_LENGTH} символів:",
             reply_markup=build_watermark_cancel_keyboard(job.job_id),
         )
         return
 
     if len(cleaned_text) > WATERMARK_MAX_LENGTH:
         await message.answer(
-            f"⚠️ Текст слишком длинный ({len(cleaned_text)} симв.). "
-            f"Максимум — {WATERMARK_MAX_LENGTH} символов. Пришлите вариант покороче:",
+            f"⚠️ Текст занадто довгий ({len(cleaned_text)} симв.). "
+            f"Максимум — {WATERMARK_MAX_LENGTH} символів. Надішліть коротший варіант:",
             reply_markup=build_watermark_cancel_keyboard(job.job_id),
         )
         return
@@ -778,7 +778,7 @@ async def handle_watermark_text_input(message: Message, state: FSMContext) -> No
 
     await message.answer(
         f"💧 Текст водяного знака: <code>{html.escape(cleaned_text)}</code>\n\n"
-        "Выберите позицию на видео:",
+        "Оберіть позицію на відео:",
         reply_markup=build_watermark_position_keyboard(job.job_id),
     )
 
@@ -793,9 +793,9 @@ async def handle_watermark_cancel(
     if isinstance(callback.message, Message):
         await _safe_edit_text(
             callback.message,
-            "❌ Добавление водяного знака отменено.",
+            "❌ Додавання водяного знака скасовано.",
         )
-    await _safe_answer_callback(callback, "Отменено")
+    await _safe_answer_callback(callback, "Скасовано")
 
 
 @router.callback_query(WatermarkPositionCallback.filter())
@@ -814,7 +814,7 @@ async def handle_watermark_position(
         await state.clear()
         await _safe_answer_callback(
             callback,
-            "Водяной знак доступен только для видео.",
+            "Водяний знак доступний лише для відео.",
             show_alert=True,
         )
         return
@@ -823,7 +823,7 @@ async def handle_watermark_position(
     if position not in WATERMARK_POSITIONS:
         await _safe_answer_callback(
             callback,
-            "Неизвестная позиция водяного знака.",
+            "Невідома позиція водяного знака.",
             show_alert=True,
         )
         return
@@ -835,7 +835,7 @@ async def handle_watermark_position(
         await state.clear()
         await _safe_answer_callback(
             callback,
-            "⏳ Сессия водяного знака устарела. Нажмите «💧 Водяной знак» заново.",
+            "⏳ Сесія водяного знака застаріла. Натисніть «💧 Водяний знак» ще раз.",
             show_alert=True,
         )
         return
@@ -843,7 +843,7 @@ async def handle_watermark_position(
     if is_user_busy(callback.from_user.id):
         await _safe_answer_callback(
             callback,
-            "Дождитесь завершения текущей обработки!",
+            "Дочекайтеся завершення поточної обробки!",
             show_alert=True,
         )
         return
@@ -852,7 +852,7 @@ async def handle_watermark_position(
     if isinstance(callback.message, Message):
         await _safe_edit_text(
             callback.message,
-            f"💧 Водяной знак: <code>{html.escape(watermark_text)}</code>",
+            f"💧 Водяний знак: <code>{html.escape(watermark_text)}</code>",
         )
 
     await _run_processing_pipeline(
@@ -891,7 +891,7 @@ async def handle_media_action(
         if job.media_type != "video":
             await _safe_answer_callback(
                 callback,
-                "Сжатие доступно только для видео.",
+                "Стиснення доступне лише для відео.",
                 show_alert=True,
             )
             return
@@ -901,9 +901,9 @@ async def handle_media_action(
             size_text = format_file_size(job.file_size)
             await _safe_edit_text(
                 callback.message,
-                f"📉 <b>Сжатие видео</b>\n"
+                f"📉 <b>Стиснення відео</b>\n"
                 f"📁 {safe_name} ({size_text})\n\n"
-                "Выберите степень сжатия:",
+                "Оберіть ступінь стиснення:",
                 reply_markup=build_compress_keyboard(job.job_id),
             )
         await _safe_answer_callback(callback)
@@ -915,15 +915,15 @@ async def handle_media_action(
             safe_name = html.escape(job.file_name)
             size_text = format_file_size(job.file_size)
             heading = (
-                "🔄 <b>Конвертация видео</b>"
+                "🔄 <b>Конвертація відео</b>"
                 if job.media_type == "video"
-                else "🔄 <b>Конвертация аудио</b>"
+                else "🔄 <b>Конвертація аудіо</b>"
             )
             await _safe_edit_text(
                 callback.message,
                 f"{heading}\n"
                 f"📁 {safe_name} ({size_text})\n\n"
-                "Выберите целевой формат:",
+                "Оберіть цільовий формат:",
                 reply_markup=build_format_keyboard(job.media_type, job.job_id),
             )
         await _safe_answer_callback(callback)
@@ -933,14 +933,14 @@ async def handle_media_action(
         if job.media_type != "video":
             await _safe_answer_callback(
                 callback,
-                "Водяной знак доступен только для видео.",
+                "Водяний знак доступний лише для відео.",
                 show_alert=True,
             )
             return
         if is_user_busy(callback.from_user.id):
             await _safe_answer_callback(
                 callback,
-                "Дождитесь завершения текущей обработки!",
+                "Дочекайтеся завершення поточної обробки!",
                 show_alert=True,
             )
             return
@@ -951,9 +951,9 @@ async def handle_media_action(
 
         if isinstance(callback.message, Message):
             await callback.message.answer(
-                f"💧 Введите текст водяного знака "
-                f"(от {WATERMARK_MIN_LENGTH} до {WATERMARK_MAX_LENGTH} символов, "
-                "поддерживаются кириллица и латиница):",
+                f"💧 Введіть текст водяного знака "
+                f"(від {WATERMARK_MIN_LENGTH} до {WATERMARK_MAX_LENGTH} символів, "
+                "підтримуються кирилиця та латиниця):",
                 reply_markup=build_watermark_cancel_keyboard(job.job_id),
             )
         return
@@ -968,7 +968,7 @@ async def handle_media_action(
         await _run_processing_pipeline(callback, job, "circle", _process_video_note)
         return
 
-    await _safe_answer_callback(callback, "Неизвестное действие.", show_alert=True)
+    await _safe_answer_callback(callback, "Невідома дія.", show_alert=True)
 
 
 @router.callback_query(CompressCallback.filter())
@@ -985,7 +985,7 @@ async def handle_compress_action(
     if job.media_type != "video":
         await _safe_answer_callback(
             callback,
-            "Сжатие доступно только для видео.",
+            "Стиснення доступне лише для відео.",
             show_alert=True,
         )
         return
@@ -994,7 +994,7 @@ async def handle_compress_action(
     if preset_key not in COMPRESSION_PRESETS:
         await _safe_answer_callback(
             callback,
-            "Неизвестный пресет сжатия.",
+            "Невідомий пресет стиснення.",
             show_alert=True,
         )
         return
@@ -1026,7 +1026,7 @@ async def handle_format_action(
     if target not in valid_targets:
         await _safe_answer_callback(
             callback,
-            "Этот формат недоступен для данного файла.",
+            "Цей формат недоступний для цього файлу.",
             show_alert=True,
         )
         return
@@ -1045,6 +1045,6 @@ async def handle_unknown_callback(callback: CallbackQuery) -> None:
     """Safely close any stale or unrecognized callback query."""
     await _safe_answer_callback(
         callback,
-        "⏳ Кнопка устарела. Пожалуйста, пришлите файл заново.",
+        "⏳ Кнопка застаріла. Будь ласка, надішліть файл ще раз.",
         show_alert=True,
     )

@@ -61,7 +61,7 @@ def create_job(
     while job_id in _jobs:
         job_id = uuid4().hex[:8]
 
-    default_label = "Видео" if media_type == "video" else "Аудио"
+    default_label = "Відео" if media_type == "video" else "Аудіо"
 
     _jobs[job_id] = MediaJob(
         job_id=job_id,
