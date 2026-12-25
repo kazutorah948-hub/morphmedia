@@ -22,6 +22,7 @@ class MediaJob:
     media_type: MediaType
     file_size: int
     created_at: float
+    type_label: str = ""
 
 
 _jobs: dict[str, MediaJob] = {}
@@ -33,6 +34,7 @@ def create_job(
     file_name: str,
     media_type: MediaType,
     file_size: int,
+    type_label: str = "",
 ) -> str:
     """Store a new media job and return its short 8-character hex identifier.
 
@@ -42,6 +44,7 @@ def create_job(
         file_name: Original or fallback filename.
         media_type: Normalized media category ("video" or "audio").
         file_size: File size in bytes.
+        type_label: Optional localized label describing the uploaded media type.
 
     Returns:
         Short 8-character unique job_id suitable for Telegram callback_data.
@@ -58,6 +61,8 @@ def create_job(
     while job_id in _jobs:
         job_id = uuid4().hex[:8]
 
+    default_label = "Видео" if media_type == "video" else "Аудио"
+
     _jobs[job_id] = MediaJob(
         job_id=job_id,
         user_id=user_id,
@@ -66,6 +71,7 @@ def create_job(
         media_type=media_type,
         file_size=file_size,
         created_at=time.time(),
+        type_label=type_label or default_label,
     )
     return job_id
 

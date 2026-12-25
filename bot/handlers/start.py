@@ -1,7 +1,8 @@
 """Handlers for /start and /help commands."""
 
 from aiogram import Router
-from aiogram.filters import Command, CommandStart
+from aiogram.filters import Command, CommandStart, StateFilter
+from aiogram.fsm.context import FSMContext
 from aiogram.types import Message
 
 from bot.config import MAX_DOWNLOAD_SIZE_MB
@@ -21,13 +22,14 @@ WELCOME_TEXT = (
 )
 
 
-@router.message(CommandStart())
-async def handle_start(message: Message) -> None:
-    """Send welcome overview on /start."""
+@router.message(StateFilter("*"), CommandStart())
+async def handle_start(message: Message, state: FSMContext) -> None:
+    """Reset any active FSM state and send the welcome overview on /start."""
+    await state.clear()
     await message.answer(WELCOME_TEXT)
 
 
-@router.message(Command("help"))
+@router.message(StateFilter("*"), Command("help"))
 async def handle_help(message: Message) -> None:
-    """Send usage instructions on /help."""
+    """Send usage instructions on /help regardless of current FSM state."""
     await message.answer(WELCOME_TEXT)
