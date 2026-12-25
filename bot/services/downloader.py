@@ -24,20 +24,20 @@ DownloadMode = Literal["video", "audio"]
 
 DEFAULT_YTDLP_TIMEOUT: int = 180
 DNS_CHECK_TIMEOUT: int = 10
+VERSION_CHECK_TIMEOUT: int = 15
 MAX_URL_LENGTH: int = 2048
 MAX_TITLE_LENGTH: int = 100
+LOG_STDERR_LIMIT: int = 1500
+LOG_STDOUT_LIMIT: int = 1000
 
 VIDEO_FORMAT_SELECTOR: str = (
-    "bv*[vcodec^=avc1][ext=mp4][filesize<=45M]+ba[ext=m4a][filesize<=5M]"
-    "/b[ext=mp4][filesize<=50M]"
-    "/bv*[height<=720][filesize<=45M]+ba[filesize<=5M]"
-    "/b[height<=720][filesize<=50M]"
-    "/b[filesize<=50M]"
-    "/bv*[vcodec^=avc1][ext=mp4]+ba[ext=m4a]"
-    "/bv*[height<=720][ext=mp4]+ba[ext=m4a]"
+    "bv*[vcodec^=avc1][ext=mp4]+ba[ext=m4a]"
     "/b[ext=mp4]"
+    "/bv*[height<=720]+ba"
+    "/b[height<=720]"
     "/b"
 )
+AUDIO_FORMAT_SELECTOR: str = "ba/b"
 
 BLOCKED_HOSTNAMES: frozenset[str] = frozenset({
     "localhost",
@@ -368,6 +368,18 @@ def _translate_ytdlp_error(raw_output: str, mode: DownloadMode) -> str:
     if any(
         token in lowered
         for token in (
+            "requested format is not available",
+            "only images are available",
+        )
+    ):
+        return (
+            "Не вдалося отримати відео або аудіо для цього посилання "
+            "(сайт не віддав доступні формати). Спробуйте інше відео або повторіть пізніше."
+        )
+
+    if any(
+        token in lowered
+        for token in (
             "file is larger than max-filesize",
             "larger than max-filesize",
             "max-filesize",
@@ -412,6 +424,84 @@ def _translate_ytdlp_error(raw_output: str, mode: DownloadMode) -> str:
     return "Не вдалося завантажити медіа за цим посиланням. Перевірте його або спробуйте інше."
 
 
+async def _probe_command_version(cmd: list[str]) -> str | None:
+    """Run a version command asynchronously and return its first output line."""
+    try:
+        process = await asyncio.create_subprocess_exec(
+            *cmd,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+    except FileNotFoundError:
+        return None
+
+    try:
+        stdout_bytes, stderr_bytes = await asyncio.wait_for(
+            process.communicate(),
+            timeout=VERSION_CHECK_TIMEOUT,
+        )
+    except TimeoutError:
+        await _terminate_process(process)
+        return "timeout"
+
+    output = (stdout_bytes or stderr_bytes).decode("utf-8", errors="replace").strip()
+    if process.returncode != 0 or not output:
+        return None
+    return output.splitlines()[0].strip()
+
+
+def _resolve_deno_binary() -> str | None:
+    """Locate deno executable on PATH or via the deno PyPI package helper."""
+    on_path = shutil.which("deno")
+    if on_path:
+        return on_path
+    try:
+        from deno import find_deno_exe  # type: ignore[import-not-found]
+    except Exception:
+        return None
+    try:
+        exe = find_deno_exe()
+    except Exception:
+        return None
+    return str(exe) if exe else None
+
+
+async def log_downloader_diagnostics() -> None:
+    """Log yt-dlp version, deno runtime version, and cookies byte size once at startup."""
+    ytdlp_version = await _probe_command_version([*_resolve_ytdlp_command(), "--version"])
+    if ytdlp_version is None:
+        ytdlp_version = "not found"
+
+    deno_bin = _resolve_deno_binary()
+    deno_version = (
+        await _probe_command_version([deno_bin, "--version"])
+        if deno_bin is not None
+        else None
+    )
+    if deno_version is None:
+        deno_version = "not found"
+
+    if not YTDLP_COOKIES_B64:
+        cookies_status = "0 bytes (not configured)"
+    else:
+        try:
+            decoded_cookies = base64.b64decode(YTDLP_COOKIES_B64)
+            cookies_status = f"{len(decoded_cookies)} bytes"
+        except (binascii.Error, ValueError):
+            cookies_status = "invalid base64"
+
+    logger.info(
+        "Downloader diagnostics | yt-dlp=%s | deno=%s | cookies=%s",
+        ytdlp_version,
+        deno_version,
+        cookies_status,
+    )
+    if deno_version == "not found":
+        logger.warning(
+            "Deno JS runtime was not found; YouTube downloads may lack formats."
+        )
+
+
 async def download_media(
     url: str,
     task_dir: Path,
@@ -435,12 +525,12 @@ async def download_media(
     clean_url = validate_url(url)
     await validate_url_dns(clean_url)
 
+    # Always write a fresh per-task cookies copy in temp/<uuid>/cookies.txt.
     cookies_path = _write_cookies_file(task_dir)
 
     cmd: list[str] = [
         *_resolve_ytdlp_command(),
         "--no-playlist",
-        "--no-warnings",
         "--no-progress",
         "--restrict-filenames",
         "--write-info-json",
@@ -458,6 +548,7 @@ async def download_media(
         ])
     elif mode == "audio":
         cmd.extend([
+            "-f", AUDIO_FORMAT_SELECTOR,
             "-x",
             "--audio-format", "mp3",
             "--audio-quality", "2",
@@ -500,18 +591,19 @@ async def download_media(
             process.returncode,
             mode,
             clean_url,
-            stderr_text,
-            stdout_text,
+            stderr_text[:LOG_STDERR_LIMIT],
+            stdout_text[-LOG_STDOUT_LIMIT:],
         )
         raise DownloadError(_translate_ytdlp_error(combined_output, mode))
 
     output_path = _find_downloaded_file(task_dir, mode)
     if output_path is None:
-        logger.warning(
-            "yt-dlp exited 0 without producing media file | mode=%s | url=%s | output=%s",
+        logger.error(
+            "yt-dlp exited 0 without producing media file | mode=%s | url=%s | stderr=%s | stdout=%s",
             mode,
             clean_url,
-            combined_output,
+            stderr_text[:LOG_STDERR_LIMIT],
+            stdout_text[-LOG_STDOUT_LIMIT:],
         )
         if "max-filesize" in combined_output.lower() or "larger than" in combined_output.lower():
             raise DownloadError(_format_oversize_error(mode))

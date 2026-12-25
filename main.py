@@ -14,6 +14,7 @@ from aiogram.types import ErrorEvent
 
 from bot.config import BOT_TOKEN, MAX_CONCURRENT_JOBS, TEMP_DIR
 from bot.handlers import create_root_router
+from bot.services.downloader import log_downloader_diagnostics
 from bot.services.job_store import cleanup_expired
 from bot.utils.checks import check_ffmpeg, reset_temp_dir
 
@@ -92,6 +93,7 @@ async def run_bot() -> None:
 
     temp_path = reset_temp_dir(TEMP_DIR)
     logger.info("Temporary directory cleaned and ready: %s", temp_path.resolve())
+    await log_downloader_diagnostics()
 
     bot = Bot(
         token=BOT_TOKEN,
