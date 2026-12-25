@@ -36,3 +36,4 @@ def _parse_positive_int(env_name: str, default: int) -> int:
 
 
 MAX_CONCURRENT_JOBS: int = _parse_positive_int("MAX_CONCURRENT_JOBS", default=2)
+YTDLP_COOKIES_B64: str = os.getenv("YTDLP_COOKIES_B64", "").strip()

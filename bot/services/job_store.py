@@ -1,4 +1,4 @@
-"""In-memory job store mapping short job IDs to Telegram media metadata."""
+"""In-memory job store mapping short IDs to Telegram media metadata and URLs."""
 
 from dataclasses import dataclass
 import time
@@ -25,7 +25,18 @@ class MediaJob:
     type_label: str = ""
 
 
+@dataclass(slots=True)
+class UrlJob:
+    """Represents a validated URL waiting for format choice (video/audio)."""
+
+    url_id: str
+    user_id: int
+    url: str
+    created_at: float
+
+
 _jobs: dict[str, MediaJob] = {}
+_url_jobs: dict[str, UrlJob] = {}
 
 
 def create_job(
@@ -77,15 +88,7 @@ def create_job(
 
 
 def get_job(job_id: str, ttl_seconds: int = DEFAULT_TTL_SECONDS) -> MediaJob | None:
-    """Retrieve a stored job by ID, returning None if missing or expired.
-
-    Args:
-        job_id: Short job identifier.
-        ttl_seconds: Maximum job age in seconds before expiration.
-
-    Returns:
-        Matching MediaJob instance or None if not found / expired.
-    """
+    """Retrieve a stored job by ID, returning None if missing or expired."""
     job = _jobs.get(job_id)
     if job is None:
         return None
@@ -97,27 +100,71 @@ def get_job(job_id: str, ttl_seconds: int = DEFAULT_TTL_SECONDS) -> MediaJob | N
     return job
 
 
+def delete_job(job_id: str) -> None:
+    """Remove a media job from the store if it exists."""
+    _jobs.pop(job_id, None)
+
+
+def create_url_job(user_id: int, url: str) -> str:
+    """Store a validated download URL under a short 8-character hex ID."""
+    cleanup_expired()
+
+    url_id = uuid4().hex[:8]
+    while url_id in _url_jobs:
+        url_id = uuid4().hex[:8]
+
+    _url_jobs[url_id] = UrlJob(
+        url_id=url_id,
+        user_id=user_id,
+        url=url,
+        created_at=time.time(),
+    )
+    return url_id
+
+
+def get_url_job(url_id: str, ttl_seconds: int = DEFAULT_TTL_SECONDS) -> UrlJob | None:
+    """Retrieve a stored URL job by ID, returning None if missing or expired."""
+    job = _url_jobs.get(url_id)
+    if job is None:
+        return None
+
+    if time.time() - job.created_at > ttl_seconds:
+        _url_jobs.pop(url_id, None)
+        return None
+
+    return job
+
+
+def delete_url_job(url_id: str) -> None:
+    """Remove a URL job from the store if it exists."""
+    _url_jobs.pop(url_id, None)
+
+
 def cleanup_expired(ttl_seconds: int = DEFAULT_TTL_SECONDS) -> int:
-    """Delete all jobs older than ttl_seconds from memory.
+    """Delete all media and URL jobs older than ttl_seconds from memory.
 
     Args:
         ttl_seconds: Expiration threshold in seconds (defaults to 1800 / 30 minutes).
 
     Returns:
-        Number of expired jobs removed.
+        Total number of expired jobs removed.
     """
     now = time.time()
-    expired_ids = [
+
+    expired_job_ids = [
         job_id
         for job_id, job in _jobs.items()
         if now - job.created_at > ttl_seconds
     ]
-    for job_id in expired_ids:
+    for job_id in expired_job_ids:
         _jobs.pop(job_id, None)
 
-    return len(expired_ids)
+    expired_url_ids = [
+        url_id
+        for url_id, job in _url_jobs.items()
+        if now - job.created_at > ttl_seconds
+    ]
+    for url_id in expired_url_ids:
+        _url_jobs.pop(url_id, None)
 
-
-def delete_job(job_id: str) -> None:
-    """Remove a job from the store if it exists."""
-    _jobs.pop(job_id, None)
+    return len(expired_job_ids) + len(expired_url_ids)

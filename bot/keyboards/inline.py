@@ -1,10 +1,29 @@
-"""Typed CallbackData and inline keyboards for media actions and submenus."""
+"""Typed CallbackData and inline keyboards for media actions, submenus, and downloads."""
 
 from aiogram.filters.callback_data import CallbackData
 from aiogram.types import InlineKeyboardMarkup
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from bot.services.job_store import MediaType
+
+
+class StartActionCallback(CallbackData, prefix="start"):
+    """Typed callback payload for buttons shown on /start and /help."""
+
+    action: str
+
+
+class DownloadChoiceCallback(CallbackData, prefix="dl"):
+    """Typed callback payload for choosing Video (MP4) or Audio (MP3) for a URL."""
+
+    mode: str
+    url_id: str
+
+
+class DownloadCancelCallback(CallbackData, prefix="dlc"):
+    """Typed callback payload for cancelling URL download input or format choice."""
+
+    action: str = "cancel"
 
 
 class MediaActionCallback(CallbackData, prefix="media"):
@@ -39,6 +58,47 @@ class WatermarkCancelCallback(CallbackData, prefix="wmc"):
     """Typed callback payload for cancelling the watermark FSM flow."""
 
     job_id: str
+
+
+def build_start_keyboard() -> InlineKeyboardMarkup:
+    """Build the inline keyboard attached to /start and /help messages."""
+    builder = InlineKeyboardBuilder()
+    builder.button(
+        text="🔗 Завантажити за посиланням",
+        callback_data=StartActionCallback(action="download_url"),
+    )
+    builder.adjust(1)
+    return builder.as_markup()
+
+
+def build_download_cancel_keyboard() -> InlineKeyboardMarkup:
+    """Build a single Cancel button shown while awaiting a URL."""
+    builder = InlineKeyboardBuilder()
+    builder.button(
+        text="❌ Скасувати",
+        callback_data=DownloadCancelCallback(),
+    )
+    builder.adjust(1)
+    return builder.as_markup()
+
+
+def build_download_choice_keyboard(url_id: str) -> InlineKeyboardMarkup:
+    """Build the Video / Audio / Cancel selection menu for a validated URL."""
+    builder = InlineKeyboardBuilder()
+    builder.button(
+        text="🎬 Відео (MP4)",
+        callback_data=DownloadChoiceCallback(mode="video", url_id=url_id),
+    )
+    builder.button(
+        text="🎵 Аудіо (MP3)",
+        callback_data=DownloadChoiceCallback(mode="audio", url_id=url_id),
+    )
+    builder.button(
+        text="❌ Скасувати",
+        callback_data=DownloadCancelCallback(),
+    )
+    builder.adjust(2, 1)
+    return builder.as_markup()
 
 
 def build_media_actions_keyboard(
